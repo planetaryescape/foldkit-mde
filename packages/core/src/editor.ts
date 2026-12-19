@@ -40,8 +40,12 @@ export const init = (source = ''): Model => ({
   future: [],
 })
 
-const replace = (model: Model, source: string, selection: Selection): Model =>
-  source === model.source
+const replace = (model: Model, source: string, selection: Selection): Model => {
+  const { start, end } = selection
+
+  if (start < 0 || end < start || end > source.length) return model
+
+  return source === model.source
     ? { ...model, selection }
     : {
         ...model,
@@ -50,6 +54,7 @@ const replace = (model: Model, source: string, selection: Selection): Model =>
         past: [...model.past, { source: model.source, selection: model.selection }],
         future: [],
       }
+}
 
 const apply = (model: Model, transaction: Transaction): Model => {
   if (

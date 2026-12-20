@@ -349,3 +349,35 @@ test('generated editing histories match an independent source history across mod
 
   expect(result._tag, JSON.stringify(result)).toBe('Passed')
 })
+
+test('oracle nightly regression rejects invalid source selections without corrupting history', () => {
+  const initial = init('before')
+
+  const invalidSelections = [
+    { start: -1, end: 0 },
+    { start: 2, end: 1 },
+    { start: 0, end: 6 },
+  ]
+
+  for (const selection of invalidSelections) {
+    const result = update(initial, Message.cases.UpdatedSource.make({ source: 'after', selection }))
+
+    expect(result).toEqual(initial)
+  }
+
+  const edited = update(
+    initial,
+    Message.cases.UpdatedSource.make({ source: 'after', selection: { start: 1, end: 5 } }),
+  )
+
+  expect(edited.source).toBe('after')
+  expect(edited.selection).toEqual({ start: 1, end: 5 })
+
+  const undone = update(edited, Message.cases.Undo.make({}))
+  expect(undone.source).toBe('before')
+  expect(undone.selection).toEqual({ start: 0, end: 0 })
+
+  const redone = update(undone, Message.cases.Redo.make({}))
+  expect(redone.source).toBe('after')
+  expect(redone.selection).toEqual({ start: 1, end: 5 })
+})
